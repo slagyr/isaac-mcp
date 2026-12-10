@@ -1,5 +1,5 @@
 {:id :isaac.tool.mcp,
- :version "0.1.3",
+ :version "0.1.4",
  :builtin? true,
  :factory isaac.tool.mcp.module/create-module,
  :handbook "isaac/tool/mcp/handbook.md",

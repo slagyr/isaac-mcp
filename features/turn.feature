@@ -76,6 +76,26 @@ Feature: MCP tools in a turn
       | name          |
       | lens__catalog |
 
+  # A dead server's tools are not offered (above). The crew is also told so,
+  # in the block tagged with the session nonce, for this turn only: the
+  # module reports the configured servers that are not connected, and the
+  # agent names the ones this crew may use (isaac-mkc3, isaac-stf9).
+
+  @wip
+  Scenario: a turn is told that a lens server it may use is down
+    Given config:
+      | mcp.lens.command | /no/such/mcp-server |
+    And the crew "main" allows tools: "lens/*"
+    And the following sessions exist:
+      | name       |
+      | tools-test |
+    When the Isaac system is started
+    And the MCP servers have connected
+    And the user sends "hello" on session "tools-test"
+    Then the last LLM request matches:
+      | key                  | value                                                                                                                                  |
+      | messages[-1].content | #"(?s)<<ISAAC_TRUSTED>>.Nonce: [^ ]+.Tool server lens is unavailable this turn; its tools are not offered[.].<</ISAAC_TRUSTED>>hello" |
+
   Scenario: a remote tool is called with only the keys its schema declares
     The drive injects session_key, caller_crew, request_id and a progress
     function into every tool call, and compaction injects session_store.

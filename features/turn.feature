@@ -81,7 +81,6 @@ Feature: MCP tools in a turn
   # module reports the configured servers that are not connected, and the
   # agent names the ones this crew may use (isaac-mkc3, isaac-stf9).
 
-  @wip
   Scenario: a turn is told that a lens server it may use is down
     Given config:
       | mcp.lens.command | /no/such/mcp-server |

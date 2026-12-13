@@ -41,7 +41,7 @@
         (should-contain "marigold" (:result result))))
 
     (it "returns a timeout error when catalog query is stare"
-      (let [client (connect-lens {:timeout-ms 50})
+      (let [client (connect-lens)
             result (sut/call-tool client "catalog" {"query" "stare"} 50)]
         (should (:isError result))
         (should-contain "timeout" (:error result))))

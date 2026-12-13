@@ -211,7 +211,7 @@
                            timeout-ms)]
     (cond
       (:error response)
-      {:isError true :error (:error response)}
+      {:isError true :fault true :error (:error response)}
 
       (or (true? (get-in response [:ok :isError]))
           (true? (get-in response [:ok "isError"])))

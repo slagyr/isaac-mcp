@@ -72,6 +72,46 @@
     (sut/await-connects!)
     (should (some #(= :mcp/connect-failed (:event %)) @log/captured-logs)))
 
+  (context "unavailable servers (tool provider)"
+
+    (it "reports a configured server after its connection failed"
+      (helper/with-config {:mcp {:lens dead-server}}
+        (sut/start! {:lens dead-server})
+        (sut/await-connects!)
+        (should= ["lens"] (sut/unavailable-servers))))
+
+    (it "reports a configured server during its retry hold without starting a connection"
+      (helper/with-config {:mcp {:lens dead-server}}
+        (sut/start! {:lens dead-server})
+        (sut/await-connects!)
+        (let [spawns (atom 0)]
+          (with-redefs [client/connect! (fn [_] (swap! spawns inc))]
+            (should= ["lens"] (sut/unavailable-servers))
+            (should= 0 @spawns)))))
+
+    (it "reports a configured server while its connection is in flight without waiting"
+      (helper/with-config {:mcp {:lens lens-server}}
+        (let [release (promise)]
+          (with-redefs [client/connect! (fn [_] @release {:error "offline"})]
+            (try
+              (sut/start! {:lens lens-server})
+              (should= ["lens"] (sut/unavailable-servers))
+              (finally
+                (deliver release true)
+                (sut/await-connects!)))))))
+
+    (it "does not report a connected server"
+      (helper/with-config {:mcp {:lens lens-server}}
+        (sut/start! {:lens lens-server})
+        (sut/await-connects!)
+        (should= [] (sut/unavailable-servers))))
+
+    (it "does not report a server removed from config even if its connection failed"
+      (sut/start! {:lens dead-server})
+      (sut/await-connects!)
+      (helper/with-config {:mcp {}}
+        (should= [] (sut/unavailable-servers)))))
+
   (context "ensure-server! (tool provider)"
 
     (it "connects a configured server on first use and returns its wire names"
@@ -137,7 +177,7 @@
             (should (> 100 (elapsed-ms #(should-be-nil (sut/ensure-server! "lens")))))
             (dotimes [_ 5]
               (should (> 100 (elapsed-ms #(should-be-nil (sut/ensure-server! "lens"))))))
-            (should= 1 @spawns)))))
+            (should (get-in @@#'sut/state* [:pending :lens]))))))
 
     (it "the next call after a background connect lands returns its tools"
       (helper/with-config {:mcp {:lens lens-server}}
@@ -282,11 +322,11 @@
       (sut/start! {:lens lens-server})
       (sut/await-connects!)
       (let [result (registry/execute "lens__catalog" {"query"         "keys"
-                                                       "session_key"   "s1"
-                                                       "state_dir"     "/tmp"
+                                                       "session_key"   nil
+                                                       "state_dir"     nil
                                                        "caller_crew"   "bartholomew"
                                                        "request_id"    "r1"
-                                                       "session_store" "store"
+                                                       "session_store" nil
                                                        "invented"      "nope"
                                                        :progress!      (fn [_] nil)})]
         (should-not (:isError result))

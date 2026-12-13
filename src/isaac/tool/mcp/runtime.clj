@@ -238,6 +238,20 @@
   [servers ns-str]
   (or (get servers (keyword ns-str)) (get servers ns-str)))
 
+(defn unavailable-servers
+  "Configured server ids with no connected client right now. Read only: never
+   starts or waits for a connection, including while one is pending or held."
+  []
+  (let [servers (:mcp (or (loader/snapshot "mcp unavailable servers") {}))
+        clients (:clients @state*)]
+    (->> (keys servers)
+         (map name)
+         (remove (fn [id]
+                   (some-> (get-in clients [(keyword id) :client]) client/alive?)))
+         distinct
+         sort
+         vec)))
+
 (defn ensure-server!
   "Tool-provider entry for the :isaac.agent/tool-providers berth. Never
    waits on the server (isaac-aswr): returns the wire names already

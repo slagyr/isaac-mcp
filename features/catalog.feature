@@ -29,6 +29,7 @@ Feature: MCP catalog honors tools/list_changed
     When the Isaac system is started
     And the MCP servers have connected
     And the user sends "grow" on session "tools-test"
+    And the turn ends on session "tools-test"
     And the user sends "what now" on session "tools-test"
     Then the prompt has tools:
       | name          |
@@ -47,6 +48,7 @@ Feature: MCP catalog honors tools/list_changed
     When the Isaac system is started
     And the MCP servers have connected
     And the user sends "grow" on session "tools-test"
+    And the turn ends on session "tools-test"
     And the user sends "what now" on session "tools-test"
     Then the prompt has tools:
       | name          |
